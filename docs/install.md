@@ -6,10 +6,12 @@ same input files.
 | Way | You need | You get |
 | --- | --- | --- |
 | [Docker](#docker) | Docker | The Workbench in your browser |
-| [pip](#pip) | Python 3.12 or newer, on Linux or macOS | The `goldilocks` command and the Python library |
+| [pip](#pip) | Python 3.12 or newer, on Linux (x86-64) or macOS 14+ with Apple silicon | The `goldilocks` command and the Python library |
 | [pip with the Workbench](#pip-with-the-workbench) | The same | The command, the library and the Workbench |
 
-On Windows, use Docker, or pip inside WSL.
+On Windows, use Docker, or pip inside WSL. Intel Macs and macOS 13 or older
+have no PyTorch build that Goldilocks can use: use Docker there. On ARM Linux,
+one dependency (dscribe) compiles from source, so a C++ compiler is needed.
 
 ## Docker
 
@@ -29,12 +31,15 @@ emulation. To keep a fixed version, add it as the tag, such as
 ## pip
 
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
 pip install goldilocks-core
 goldilocks assets install default
 ```
 
-The second command downloads the models and the default pseudopotential
-table, once. Check that it works on the bundled silicon:
+The first two lines make a virtual environment, which recent Linux and
+Homebrew Pythons require; activate it again in each new terminal. The last
+command downloads the models and the default pseudopotential table, once. Check that it works on the bundled silicon:
 
 ```bash
 goldilocks run "$(goldilocks examples path)/Si.cif" --out si-run

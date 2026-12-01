@@ -34,8 +34,9 @@ If Goldilocks cannot write a sensible input, it refuses. The refusal names
 the cause and suggests the `--set` that fixes it. `explain` shows the same
 refusals as `blocked:` lines without failing, so you can fix them first.
 
-Warnings are printed by `run` and saved in `goldilocks.json`. A warning
-means "check this"; a notice (`info`) only tells you what was done.
+Warnings are saved in the `warnings` list of `goldilocks.json`, returned by
+`goldilocks explain --json`, and shown in the Workbench's Bundle card. A
+warning means "check this"; a notice (`info`) only tells you what was done.
 
 ## Your structure and the written cell
 

@@ -67,8 +67,11 @@ The folder holds the input files, `pseudo/`, `licences/`, `submit.sh`,
 `goldilocks.json` (every setting with its source, and the warnings),
 `README.md` (how to run it) and `CITATIONS.md`.
 
-With `--json`, the output is one JSON document on stdout. Anything else
-printed while it runs goes to stderr, so the JSON always parses.
+With `--json`, a command that succeeds prints one JSON document on stdout;
+anything else printed while it runs goes to stderr. A command that fails or
+refuses exits with an error, writes nothing to stdout, and prints the message
+on stderr. To read a refusal as JSON, run `explain --json` and look at
+`blocking`.
 
 | Command | JSON keys |
 | --- | --- |
@@ -89,6 +92,9 @@ goldilocks settings
 goldilocks run my_structure.cif --set functional=PBE --set 'k_grid=[6,6,6]' --out my-run
 goldilocks run my_structure.cif --task dos --set 'steps.nscf.k_grid=[20,20,20]' --out my-dos
 ```
+
+The PBE table is not in the `default` assets: install `all`, or add
+`--fetch-missing`.
 
 - Quote values with brackets or braces, so the shell leaves them alone.
   Arrays and objects must be valid JSON.
@@ -130,7 +136,8 @@ goldilocks assets status default
 goldilocks assets verify default
 ```
 
-Each takes a profile (`default` or `all`), a model id, or a table id.
+Each takes a profile (`default` or `all`), a model id such as
+`models/qrf-kpoints`, or a table id such as `sssp-pbe-efficiency-sr`.
 `install` downloads only what is missing, and repairs a damaged install.
 [Install](install.md#models-and-pseudopotential-tables) lists the profiles.
 

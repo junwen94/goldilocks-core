@@ -22,16 +22,20 @@ docker run --rm --publish 127.0.0.1:8000:8000 ghcr.io/stfc/goldilocks-core
 Open **http://127.0.0.1:8000**, upload a structure, check the settings, and
 download the input files.
 
-**On the command line**, with Python 3.12 or newer on Linux or macOS:
+**On the command line**, with Python 3.12 or newer on Linux (x86-64) or on
+macOS 14 or newer with Apple silicon:
 
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
 pip install goldilocks-core
 goldilocks assets install default
 goldilocks run "$(goldilocks examples path)/Si.cif" --out si-run
 ```
 
-The second command downloads the models and the default pseudopotential
-table, once. The third sets up an SCF for the bundled silicon in `si-run/`.
+The first two lines make a virtual environment for Goldilocks. `goldilocks
+assets install default` downloads the models and the default
+pseudopotential table, once. The last line sets up an SCF for the bundled silicon in `si-run/`.
 For your own structure:
 
 ```bash
@@ -99,8 +103,8 @@ when you generate it, such as `--set walltime_h=12`.
 ## Before you trust the numbers
 
 The settings are a well-informed starting point, not a converged result.
-Read the warnings, and test the k-points and cutoffs for the property you
-need. [How settings are
+Read the warnings in `goldilocks.json`, and test the k-points and cutoffs for
+the property you need. [How settings are
 chosen](https://stfc.github.io/goldilocks-core/science/) explains each choice
 and where it is weak.
 

@@ -7,12 +7,15 @@ same steps in a browser, see [Workbench](workbench.md); in Python, see
 ## 1. Install
 
 ```bash
+python3 -m venv .venv
+. .venv/bin/activate
 pip install goldilocks-core
 goldilocks assets install default
 ```
 
-The second command downloads the models and the default pseudopotential
-table, once. [Install](install.md) has the other ways, including Docker.
+The first two lines make a virtual environment; activate it again in each new
+terminal. The last command downloads the models and the default
+pseudopotential table, once. [Install](install.md) has the other ways, including Docker.
 
 ## 2. Generate an input
 
@@ -37,7 +40,7 @@ ready. The output folder must be new; Goldilocks never overwrites one.
 
 ## 3. Check the settings
 
-Read the warnings the command printed, and open `si-run/scf.in`. Check the
+Read the `warnings` list in `si-run/goldilocks.json`, and open `si-run/scf.in`. Check the
 k-point grid, cutoffs, occupations and spin settings against what you know
 about your material.
 

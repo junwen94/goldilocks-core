@@ -40,7 +40,8 @@ lanthanides, actinides or LDA, so spin-orbit coupling cannot run there.
 goldilocks run my_structure.cif --set pseudo_table_id=sssp-pbesol-efficiency-sr --out my-run
 ```
 
-A pinned table is never changed. It must match the functional, accuracy,
+Install the table first (`goldilocks assets install all`), or add
+`--fetch-missing`. A pinned table is never changed. It must match the functional, accuracy,
 relativistic treatment and elements, or the run is refused with the reason.
 Pinning the scalar table with spin-orbit coupling on, for example, says:
 `relativistic treatment is scalar, requested full; matching tables:
@@ -53,6 +54,8 @@ Limits today:
   refused, pinned or not.
 - SSSP's PBEsol tables reuse PBE cutoffs and were not tested with SSSP's
   convergence protocol.
+- `pseudodojo-pbe-lanthanides-sr` is registered but never selected, because
+  lanthanides need SSSP.
 - You cannot use your own UPF files; only registered tables.
 
 In the Workbench, the table menu lists the tables that cover every element of

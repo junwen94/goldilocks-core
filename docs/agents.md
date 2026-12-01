@@ -17,8 +17,13 @@ request never installs anything.
 
 ```bash
 pip install "goldilocks-core[mcp,http]"
-goldilocks assets install default
+goldilocks assets install all
 ```
+
+Install `all`, so the server can serve every functional and spin-orbit
+coupling; `GET /ready` reports ready only when every asset of `all` is
+installed. A table the server lacks makes `explain` and `run` refuse the
+request.
 
 ## MCP
 
@@ -60,8 +65,7 @@ CLI: `~/.gemini/settings.json`):
   "mcpServers": {
     "goldilocks-core": {
       "command": "goldilocks",
-      "args": ["serve", "mcp", "--publish-root", "/absolute/path/to/runs"],
-      "env": {"GOLDILOCKS_ASSET_ROOT": "/absolute/path/to/assets"}
+      "args": ["serve", "mcp", "--publish-root", "/absolute/path/to/runs"]
     }
   }
 }
@@ -73,14 +77,24 @@ Codex reads `~/.codex/config.toml`:
 [mcp_servers.goldilocks-core]
 command = "goldilocks"
 args = ["serve", "mcp", "--publish-root", "/absolute/path/to/runs"]
+startup_timeout_sec = 60
+tool_timeout_sec = 600
 ```
 
+- The publish root must already exist (`mkdir -p /absolute/path/to/runs`);
+  otherwise the server refuses to start and the host only shows a failed
+  connection.
 - If the host cannot find `goldilocks`, give its full path (`which
   goldilocks`), or let `uvx` fetch it: `"command": "uvx"`, `"args": ["--from",
-  "goldilocks-core[mcp]", "goldilocks", "serve", "mcp"]`. Install the assets
-  once first.
-- `env` only needs the [environment variables](cli.md#environment-variables)
-  you use, such as `GOLDILOCKS_MMACE_DEVICE=cuda`.
+  "goldilocks-core[mcp]", "goldilocks", "serve", "mcp"]`. Run that command
+  once in a terminal first: the first start can download several GB, longer than
+  a host waits for a server to start.
+- Add an `env` block only for the [environment
+  variables](cli.md#environment-variables) you need, such as
+  `"env": {"GOLDILOCKS_MMACE_DEVICE": "cuda"}`, or `GOLDILOCKS_ASSET_ROOT` if
+  the assets are not in the default place.
+- A ranking with `rank_with_mmace` can take minutes; give the host a long tool
+  timeout where it has one, as `tool_timeout_sec` above does for Codex.
 
 ### Let run write files
 
@@ -88,7 +102,8 @@ Without `--publish-root`, `run` writes nothing. With it, `run` takes a
 `bundle_name` (letters, digits, `.`, `_`, `-`) and writes the whole bundle,
 the same files as `goldilocks run --out`, to `<publish root>/<bundle_name>`.
 A name already used is refused with `bundle_exists`; nothing is overwritten.
-Give an absolute path: desktop hosts often start servers in `/`.
+Give an absolute path to an existing directory the server can write to:
+desktop hosts often start servers in `/`.
 
 ### Remote MCP
 
@@ -102,8 +117,8 @@ The endpoint is `http://127.0.0.1:8001/mcp`; `--host` and `--port` change it.
 It has no authentication:
 
 - keep the local host, or put an authenticated reverse proxy in front. On a
-  local host the server accepts only a local `Host` header, so the proxy must
-  send one;
+  local host the server accepts only a local `Host` header with its port, such
+  as `127.0.0.1:8001`, so the proxy must send that;
 - run one server process, since sessions live in memory;
 - give the proxy a long read timeout: a ranking keeps its call open for
   minutes;
@@ -129,11 +144,11 @@ The server listens on http://127.0.0.1:8000 and also serves the Workbench.
 | `GET /magnetic-orderings/rank/{job_id}` | The ranking job's state |
 | `DELETE /magnetic-orderings/rank/{job_id}` | Cancel the ranking job |
 | `GET /health` | The process is up |
-| `GET /ready` | The assets are installed; 503 otherwise |
+| `GET /ready` | Every asset of the `all` profile is installed and intact; otherwise 503, kind `assets_unavailable` |
 
 The full schema is at `/openapi.json` on a running server, with interactive
-documentation at `/docs`. This site publishes the same schema, for the
-version it documents, at
+documentation at `/docs`. This site publishes the schema of the version on
+the main branch, which it documents, at
 [stfc.github.io/goldilocks-core/openapi.json](https://stfc.github.io/goldilocks-core/openapi.json).
 
 A request body looks like this:
@@ -159,13 +174,18 @@ Every failure has the body `{"error": {"kind", "message", "details"}}`.
 | Status | Kinds |
 | --- | --- |
 | 422 | `invalid_request` (`details.validation_errors`), `invalid_setting`, `invalid_structure`, `invalid_hpc_profile`, `advice_incomplete` (`details.findings`), `generation_error`, `submission_error` |
-| 424 | `asset_not_installed`, `asset_corrupt`: install the asset on the server |
+| 424 | `asset_corrupt`: repair it on the server with `goldilocks assets install` |
 | 404 | `unknown_ranking` |
 | 500 | A failure on the server, such as `pseudo_import_error` |
 
-`message` is written to show the user. When `/run` refuses with
+`message` is written to show the user. `details` appears when there is more
+to report, such as validation errors or findings. When `/run` refuses with
 `advice_incomplete`, each finding in `details.findings` has a `code`, a
 `message` and `remedies`: override patches that each fix it.
+
+A pseudopotential table that is not installed on the server is such a
+refusal: a finding names the table, with no remedy a request can apply.
+Install it on the server.
 
 ### Ranking jobs
 
