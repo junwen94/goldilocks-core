@@ -283,6 +283,24 @@ def test_a_cell_spinforge_refuses_is_not_enumerated() -> None:
     )
 
 
+def test_a_spinforge_value_error_other_than_a_refusal_propagates(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#315: only spinforge's refusal of the cell becomes a fixed reason; any
+    other ``ValueError``, such as a bad search argument, is a fault."""
+    import spinforge.configuration
+
+    class _BadArguments:
+        def __init__(self, **_kwargs: object) -> None:
+            raise ValueError("k_index must be >= 1, got 0")
+
+    monkeypatch.setattr(spinforge.configuration, "SSAGenerator", _BadArguments)
+    cell = _Cell(((2.87, 0, 0), (0, 2.87, 0), (0, 0, 2.87)), ((0, 0, 0),), (26,))
+
+    with pytest.raises(ValueError, match="k_index"):
+        _adapted_structures(cell, (0,), SYMPREC)
+
+
 class _StandInWorker:
     """Records each search it is sent and answers with ``answer``, or raises
     it."""

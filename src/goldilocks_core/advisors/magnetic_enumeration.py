@@ -65,7 +65,9 @@ as ``NotEnumerated``, with a fixed reason, never as an error:
   before the search;
 - more than ``_MAX_SIGN_COMBINATIONS`` orderings from spinforge, refused
   before any is deduplicated;
-- spinforge refusing the cell (a ``ValueError``);
+- spinforge refusing the cell: not primitive, or an operation that does
+  not permute its sites (``_SPINFORGE_REFUSALS``); any other
+  ``ValueError`` propagates;
 - no answer within ``_TIME_LIMIT_S`` (0.3.3's enumlib limit), after which
   the worker's child is killed and the next search starts a new one.
 
@@ -114,9 +116,12 @@ spinforge's own search slows down with them."""
 _MAX_SIGN_COMBINATIONS = 2000
 """The most orderings spinforge's SSA structures may give, before
 deduplication, for a search to go on (#315): every class found is written
-and kind-checked here and sorted by the caller. A P1 cell with four
-magnetic sites gives 960 (455 classes, about 1 s); a bcc Fe5Ni3 supercell
-in Pmm2 gives 22,848."""
+and kind-checked here and sorted by the caller, outside the time limit. A
+P1 cell with four magnetic sites gives 960 (455 classes, about 1 s); a bcc
+Fe5Ni3 supercell in Pmm2 gives 22,848. The bound is a deliberate,
+conservative choice: it also refuses cells the exact key would sort in a
+few seconds, such as a 2x1x1 LaMnO3 cell with 8 Mn (3712 orderings, 1695
+classes, about 3 s)."""
 
 _TIME_LIMIT_S = 30.0
 """Wall time one search may take on the worker, its child's start-up
@@ -128,6 +133,11 @@ _CACHED_RESULTS = 32
 
 _SIGN_TOLERANCE = 1e-6
 """Below this, a projected moment counts as zero."""
+
+_SPINFORGE_REFUSALS = ("is not a primitive cell", "does not permute the sites")
+"""Fragments of the ``ValueError`` messages spinforge 1.0 raises when it
+refuses the input cell (``SSAGenerator``'s primitive-cell check and its
+supercell's site matching); only these become ``NotEnumerated``."""
 
 _REFUSED = "spinforge refused the symmetrized primitive cell"
 _TOO_MANY = (
@@ -314,7 +324,8 @@ def _adapted_structures(
 ) -> list[SpinSymmetryAdaptedStructure] | NotEnumerated:
     """spinforge's collinear SSA structures of ``cell`` at ``_K_INDICES``
     whose site groups cover every magnetic site, or ``NotEnumerated`` when
-    spinforge refuses the cell."""
+    spinforge refuses the cell (``_SPINFORGE_REFUSALS``). Any other
+    ``ValueError`` of spinforge propagates."""
     from loguru import logger
     from moyopy import Cell
     from spinforge.configuration import SSAGenerator
@@ -337,7 +348,9 @@ def _adapted_structures(
                 **_SEARCH_DEFAULTS,
             )
         ]
-    except ValueError:
+    except ValueError as error:
+        if not any(refusal in str(error) for refusal in _SPINFORGE_REFUSALS):
+            raise
         return NotEnumerated(_REFUSED)
     return [
         adapted
